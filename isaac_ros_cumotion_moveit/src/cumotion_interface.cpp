@@ -72,7 +72,11 @@ void CumotionInterface::solve(
 
   if (!action_client_->success) {
     RCLCPP_ERROR(node_->get_logger(), "No trajectory");
-    response.error_code.val = moveit_msgs::msg::MoveItErrorCodes::PLANNING_FAILED;
+    if (action_client_->plan_response.error_code.val != 0) {
+      response.error_code = action_client_->plan_response.error_code;
+    } else {
+      response.error_code.val = moveit_msgs::msg::MoveItErrorCodes::PLANNING_FAILED;
+    }
     planner_busy = false;
     return;
   }

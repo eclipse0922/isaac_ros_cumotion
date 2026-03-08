@@ -76,6 +76,7 @@ bool CumotionMoveGroupClient::sendGoal()
 {
   result_ready = false;
   success = false;
+  plan_response = moveit_msgs::msg::MotionPlanDetailedResponse();
 
   moveit_msgs::msg::PlanningOptions plan_options;
   plan_options.planning_scene_diff = planning_scene_;
@@ -146,6 +147,7 @@ void CumotionMoveGroupClient::getGoal()
       }
     } else {
       RCLCPP_INFO(node_->get_logger(), "Failed");
+      result_ready = true;
     }
     get_result_handle_ = false;
   }
@@ -177,7 +179,6 @@ void CumotionMoveGroupClient::resultCallback(const GoalHandle::WrappedResult & r
 {
   RCLCPP_INFO(node_->get_logger(), "Received result");
 
-  result_ready = true;
   success = false;
 
   switch (result.code) {
@@ -185,22 +186,16 @@ void CumotionMoveGroupClient::resultCallback(const GoalHandle::WrappedResult & r
       break;
     case rclcpp_action::ResultCode::ABORTED:
       RCLCPP_ERROR(node_->get_logger(), "Goal was aborted");
+      result_ready = true;
       return;
     case rclcpp_action::ResultCode::CANCELED:
       RCLCPP_ERROR(node_->get_logger(), "Goal was canceled");
+      result_ready = true;
       return;
     default:
       RCLCPP_ERROR(node_->get_logger(), "Unknown result code");
+      result_ready = true;
       return;
-  }
-
-  plan_response.error_code = result.result->error_code;
-  if (plan_response.error_code.val == 1) {
-    success = true;
-    plan_response.trajectory_start = result.result->trajectory_start;
-    plan_response.group_name = planning_request_.group_name;
-    plan_response.trajectory = {result.result->planned_trajectory};
-    plan_response.processing_time = {result.result->planning_time};
   }
 }
 
